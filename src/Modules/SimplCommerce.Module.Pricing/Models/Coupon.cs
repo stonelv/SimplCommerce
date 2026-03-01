@@ -20,5 +20,7 @@ namespace SimplCommerce.Module.Pricing.Models
         public string Code { get; set; }
 
         public DateTimeOffset CreatedOn { get; set; }
+
+        public bool IsOneTimeUse { get; set; }
     }
 }

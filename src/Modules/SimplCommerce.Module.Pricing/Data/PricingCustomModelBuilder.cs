@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SimplCommerce.Infrastructure.Data;
 using SimplCommerce.Module.Pricing.Models;
 
@@ -11,6 +11,11 @@ namespace SimplCommerce.Module.Pricing.Data
             modelBuilder.Entity<Coupon>(b =>
             {
                 b.HasOne(cc => cc.CartRule).WithMany(c => c.Coupons).HasForeignKey(x => x.CartRuleId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<CartRuleUsage>(b =>
+            {
+                b.HasIndex(x => new { x.UserId, x.CouponId }).IsUnique().HasFilter("[CouponId] IS NOT NULL");
             });
 
             modelBuilder.Entity<CartRuleCategory>(b =>

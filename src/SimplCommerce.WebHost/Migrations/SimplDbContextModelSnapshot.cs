@@ -2946,7 +2946,9 @@ namespace SimplCommerce.WebHost.Migrations
 
                     b.HasIndex("CouponId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "CouponId")
+                        .IsUnique()
+                        .HasFilter("[CouponId] IS NOT NULL");
 
                     b.ToTable("Pricing_CartRuleUsage", (string)null);
                 });
@@ -3024,6 +3026,9 @@ namespace SimplCommerce.WebHost.Migrations
 
                     b.Property<DateTimeOffset>("CreatedOn")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsOneTimeUse")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 

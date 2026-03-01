@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -57,6 +57,12 @@ namespace SimplCommerce.Module.Pricing.Services
             }
 
             var couponUsageByCustomerCount = _cartRuleUsageRepository.Query().Count(x => x.CouponId == coupon.Id && x.UserId == customerId);
+            if (coupon.IsOneTimeUse && couponUsageByCustomerCount >= 1)
+            {
+                validationResult.ErrorMessage = $"The coupon {couponCode} can only be used once.";
+                return validationResult;
+            }
+
             if (coupon.CartRule.UsageLimitPerCustomer.HasValue && couponUsageByCustomerCount >= coupon.CartRule.UsageLimitPerCustomer)
             {
                 validationResult.ErrorMessage = $"You can use the coupon {couponCode} only {coupon.CartRule.UsageLimitPerCustomer} times";
@@ -156,42 +162,59 @@ namespace SimplCommerce.Module.Pricing.Services
                 return;
             }
 
-            CartRuleUsage couponUsage;
-            switch (couponValidationResult.CartRule.RuleToApply)
+            var coupon = _couponRepository.Query().FirstOrDefault(x => x.Id == couponValidationResult.CouponId);
+            
+            if (coupon != null && coupon.IsOneTimeUse)
             {
-                case "cart_fixed":
-                    couponUsage = new CartRuleUsage
-                    {
-                        UserId = customerId,
-                        OrderId = orderId,
-                        CouponId = couponValidationResult.CouponId,
-                        CartRuleId = couponValidationResult.CartRule.Id
-                    };
+                var couponUsage = new CartRuleUsage
+                {
+                    UserId = customerId,
+                    OrderId = orderId,
+                    CouponId = couponValidationResult.CouponId,
+                    CartRuleId = couponValidationResult.CartRule.Id
+                };
 
-                    _cartRuleUsageRepository.Add(couponUsage);
-                    break;
-
-                case "by_percent":
-                    foreach (var item in couponValidationResult.DiscountedProducts)
-                    {
-                        for (var i = 0; i < item.Quantity; i++)
+                _cartRuleUsageRepository.Add(couponUsage);
+            }
+            else
+            {
+                CartRuleUsage couponUsage;
+                switch (couponValidationResult.CartRule.RuleToApply)
+                {
+                    case "cart_fixed":
+                        couponUsage = new CartRuleUsage
                         {
-                            couponUsage = new CartRuleUsage
+                            UserId = customerId,
+                            OrderId = orderId,
+                            CouponId = couponValidationResult.CouponId,
+                            CartRuleId = couponValidationResult.CartRule.Id
+                        };
+
+                        _cartRuleUsageRepository.Add(couponUsage);
+                        break;
+
+                    case "by_percent":
+                        foreach (var item in couponValidationResult.DiscountedProducts)
+                        {
+                            for (var i = 0; i < item.Quantity; i++)
                             {
-                                UserId = customerId,
-                                OrderId = orderId,
-                                CouponId = couponValidationResult.CouponId,
-                                CartRuleId = couponValidationResult.CartRule.Id
-                            };
+                                couponUsage = new CartRuleUsage
+                                {
+                                    UserId = customerId,
+                                    OrderId = orderId,
+                                    CouponId = couponValidationResult.CouponId,
+                                    CartRuleId = couponValidationResult.CartRule.Id
+                                };
 
-                            _cartRuleUsageRepository.Add(couponUsage);
+                                _cartRuleUsageRepository.Add(couponUsage);
+                            }
                         }
-                    }
 
-                    break;
+                        break;
 
-                default:
-                    throw new InvalidOperationException($"{couponValidationResult.CartRule.RuleToApply} is not supported");
+                    default:
+                        throw new InvalidOperationException($"{couponValidationResult.CartRule.RuleToApply} is not supported");
+                }
             }
         }
     }
