@@ -44,7 +44,10 @@ namespace SimplCommerce.Module.Catalog.Areas.Catalog.Controllers
                 Name = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.Name))?.Value,
                 ShortDescription = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.ShortDescription))?.Value,
                 Description = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.Description))?.Value,
-                Specification = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.Specification))?.Value
+                Specification = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.Specification))?.Value,
+                MetaTitle = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.MetaTitle))?.Value,
+                MetaKeywords = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.MetaKeywords))?.Value,
+                MetaDescription = localizeProperties.FirstOrDefault(x => x.ProperyName == nameof(product.MetaDescription))?.Value
             };
 
             return Ok(model);
@@ -77,6 +80,15 @@ namespace SimplCommerce.Module.Catalog.Areas.Catalog.Controllers
 
                 var localizedSpecification = CreateOrUpdateTranslation(localizeProperties, product, nameof(product.Specification), culture);
                 localizedSpecification.Value = model.Specification;
+
+                var localizedMetaTitle = CreateOrUpdateTranslation(localizeProperties, product, nameof(product.MetaTitle), culture);
+                localizedMetaTitle.Value = model.MetaTitle;
+
+                var localizedMetaKeywords = CreateOrUpdateTranslation(localizeProperties, product, nameof(product.MetaKeywords), culture);
+                localizedMetaKeywords.Value = model.MetaKeywords;
+
+                var localizedMetaDescription = CreateOrUpdateTranslation(localizeProperties, product, nameof(product.MetaDescription), culture);
+                localizedMetaDescription.Value = model.MetaDescription;
 
                 await _localizedContentPropertyRepository.SaveChangesAsync();
 
