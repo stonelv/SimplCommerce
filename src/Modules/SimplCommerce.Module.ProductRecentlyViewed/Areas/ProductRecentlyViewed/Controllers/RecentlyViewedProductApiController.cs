@@ -145,16 +145,38 @@ namespace SimplCommerce.Module.ProductRecentlyViewed.Areas.ProductRecentlyViewed
             return NoContent();
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(long id)
+        {
+            var user = await _workContext.GetCurrentUser();
+            
+            var recentlyViewedProduct = await _recentlyViewedProductRepository.Query()
+                .FirstOrDefaultAsync(x => x.Id == id && x.UserId == user.Id);
+
+            if (recentlyViewedProduct == null)
+            {
+                return NotFound(new { error = "Recently viewed product not found" });
+            }
+
+            _recentlyViewedProductRepository.Remove(recentlyViewedProduct);
+            await _recentlyViewedProductRepository.SaveChangesAsync();
+
+            return NoContent();
+        }
+
         private void EnforceMaxRecentlyViewedLimit(long userId)
         {
-            var userRecentlyViewed = _recentlyViewedProductRepository.Query()
-                .Where(x => x.UserId == userId)
-                .OrderByDescending(x => x.LatestViewedOn)
-                .ToList();
+            var count = _recentlyViewedProductRepository.Query()
+                .Count(x => x.UserId == userId);
 
-            if (userRecentlyViewed.Count > MaxRecentlyViewedCount)
+            if (count > MaxRecentlyViewedCount)
             {
-                var itemsToRemove = userRecentlyViewed.Skip(MaxRecentlyViewedCount).ToList();
+                var itemsToRemove = _recentlyViewedProductRepository.Query()
+                    .Where(x => x.UserId == userId)
+                    .OrderByDescending(x => x.LatestViewedOn)
+                    .Skip(MaxRecentlyViewedCount)
+                    .ToList();
+
                 foreach (var item in itemsToRemove)
                 {
                     _recentlyViewedProductRepository.Remove(item);
