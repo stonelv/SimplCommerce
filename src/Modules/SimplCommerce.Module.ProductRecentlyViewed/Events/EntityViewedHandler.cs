@@ -13,6 +13,7 @@ namespace SimplCommerce.Module.ProductRecentlyViewed.Events
     public class EntityViewedHandler : INotificationHandler<EntityViewed>
     {
         private const string ProductEntityTypeId = "Product";
+        private const int MaxRecentlyViewedCount = 20;
         private readonly IRepository<RecentlyViewedProduct> _recentlyViewedProductRepository;
         private readonly IWorkContext _workContext;
 
@@ -41,10 +42,32 @@ namespace SimplCommerce.Module.ProductRecentlyViewed.Events
                     };
 
                     _recentlyViewedProductRepository.Add(recentlyViewedProduct);
+                    
+                    EnforceMaxRecentlyViewedLimit(user.Id);
                 }
-
-                recentlyViewedProduct.LatestViewedOn = DateTimeOffset.Now;
+                else
+                {
+                    recentlyViewedProduct.LatestViewedOn = DateTimeOffset.Now;
+                }
+                
                 _recentlyViewedProductRepository.SaveChanges();
+            }
+        }
+        
+        private void EnforceMaxRecentlyViewedLimit(long userId)
+        {
+            var userRecentlyViewed = _recentlyViewedProductRepository.Query()
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.LatestViewedOn)
+                .ToList();
+
+            if (userRecentlyViewed.Count > MaxRecentlyViewedCount)
+            {
+                var itemsToRemove = userRecentlyViewed.Skip(MaxRecentlyViewedCount).ToList();
+                foreach (var item in itemsToRemove)
+                {
+                    _recentlyViewedProductRepository.Remove(item);
+                }
             }
         }
     }
